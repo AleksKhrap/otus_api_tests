@@ -21,7 +21,7 @@ class TestBreweryAPI:
         breweries = response.json()
         assert len(breweries) == brewery_count
 
-    @pytest.mark.parametrize("city", ["san_diego", "los_angeles", "detroit"])
+    @pytest.mark.parametrize("city", ["san_diego", "los_angeles", "detroit_lakes"])
     def test_get_breweries_by_city(self, city):
         response = requests.get(f"{BASE_URL}?by_city={city}")
         assert response.status_code == 200
@@ -29,14 +29,23 @@ class TestBreweryAPI:
         data = response.json()
         assert isinstance(data, list)
 
+        assert len(data) > 0, f"No breweries for the city {city}"
+
+        for brewery in data:
+            expected_city = city.replace("_", " ").lower()
+            actual_city = brewery.get("city", "").lower()
+            assert actual_city == expected_city, f"Expected {expected_city} but got {actual_city}"
+
     @pytest.mark.parametrize("brewery_type", ["regional", "brewpub"])
     def test_get_breweries_by_type(self, brewery_type):
         response = requests.get(f"{BASE_URL}?by_type={brewery_type}")
         assert response.status_code == 200
 
         data = response.json()
-        if data:
-            assert data[0]["brewery_type"] == brewery_type
+        assert len(data) > 0, f"Empty list for {brewery_type}"
+
+        for brewery in data:
+            assert brewery["brewery_type"] == brewery_type, f"Expected {brewery_type} but got {brewery['brewery_type']}"
 
     def test_get_random_brewery(self):
         response = requests.get(f"{BASE_URL}/random")
